@@ -1068,7 +1068,7 @@
       beat = new KaraokeBeat($('beatTrack'), song, { diff: REC.preview ? 'hard' : playDiff(), input: input, jam: kind === 'jam', rec: kind === 'rec' ? { notes: REC.active.notes, ghost: REC.active.ghost } : null, width: kind === 'duet' ? 600 : 1000, height: kind === 'duet' ? 750 : 760, offsetMs: beatOffsetMs(), onJudge: onBeatJudge });
     }
     delete song.__draft; delete song.__range;
-    G.beatName = input === 'pad' && padList().length ? '\ud83c\udfae ' + (padName() || 'Controller') : window.tizen ? '\ud83d\udcfa Remote' : '\u2328 Keyboard';
+    G.beatName = input === 'pad' && padList().length ? '\ud83c\udfae ' + (padName() || 'Controller') : window.KaraokeTouch && KaraokeTouch.active() ? '\ud83d\udc46 Touch' : window.tizen ? '\ud83d\udcfa Remote' : '\u2328 Keyboard';
     ['beatonly', 'duet', 'jam', 'beatboth'].forEach(function (c) { $('game').classList.remove(c); });
     if (kind === 'beat' || kind === 'rec') $('game').classList.add('beatonly'); else if (kind === 'jam') $('game').classList.add('beatonly', 'jam'); else if (kind === 'duet') $('game').classList.add('duet');
     $('jamHelp').innerHTML = kind === 'jam' ? jamHelp(input) : kind === 'rec' ? recHelp(input) : REC.preview ? '<b>Preview</b> \u2014 your map, ' + fmt(REC.preview.a) + '\u2013' + fmt(REC.preview.b) + '. Options = stop' : '';

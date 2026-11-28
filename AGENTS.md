@@ -22,6 +22,7 @@ phone (HTTPS mic + YIN pitch) --wss--> server/index.js (Node relay) --ws--> tv/ 
 | `tv/beat.js` | Beat / rhythm highway |
 | `tv/queue.js` | Song queue |
 | `tv/keys.js` | Keyboard controls: Beat lanes (simple 4-lane on the arrows, or full 10-lane on Q WASD / IJKL O), song-select shortcuts (`[` `]` category, Z/C play style, X difficulty, H favourite), P pause, and the **Controls** panel (bottom row) to rebind keys, saved in `localStorage` (`karaoke.keys`). Talks to `app.js` only through `window.KaraokeTVInput`. Pure keymap tested in `test/keys.test.js`; browser check `tools/check-keys.mjs` (works on the demo songs). |
+| `tv/touch.js` | On-screen gamepad for phones/tablets (shown on touch screens; Auto / On / Off and size in the Controls panel, saved as `karaoke.touch`). Menus: D-pad + face + shoulder buttons acting as controller buttons. Beat: thumb clusters (full = L1 + bass diamond / drum diamond + R1; simple = 4 lanes, two per thumb), multi-touch, slides, holds; stray taps ignored. Top-right **Hide controls / Show controls** (collapsed = plain tapping) and Pause. Loads before `keys.js`; talks to `app.js` only through `window.KaraokeTVInput`. Browser check `tools/check-touch.mjs` (emulated phone). |
 | `tv/config.js` | Server URL + output latency. The packaged Tizen widget gets `KARAOKE_SERVER` substituted at `npm run package`. |
 | `tv/index.html`, `tv/style.css`, `tv/config.xml` | Shell, styles, Tizen widget id (`KaraokeBA1.KaraokeTV` is a placeholder) |
 | `phone/phone.js` | Mic capture, on-phone pitch (YIN), WebSocket to the relay |

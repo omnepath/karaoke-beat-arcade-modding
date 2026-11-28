@@ -17,7 +17,7 @@
     "ingest": "python3 tools/ingest-batch.py",
     "ingest:incoming": "python3 tools/ingest-batch.py --incoming",
     "index": "node tools/build-index.js",
-    "lint": "node --check server/index.js && node --check tv/app.js && node --check tv/keys.js && node --check phone/phone.js",
+    "lint": "node --check server/index.js && node --check tv/app.js && node --check tv/keys.js && node --check tv/touch.js && node --check phone/phone.js",
     "worker:build": "cd worker && npm run build",
     "pretest": "sh tools/test-cert.sh"
   },

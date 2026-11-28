@@ -106,7 +106,7 @@
     K.isOpen = function () { return !!P; };
     // Highway caption for a lane: the bound key, or null to keep the built-in label (controller connected, or the remote's own arrows).
     K.label = function (lane, input) {
-      if (padConnected()) return null;
+      if (padConnected() || (win.KaraokeTouch && win.KaraokeTouch.active())) return null;   // controller / touch pad: keep the controller symbols
       var a = null; ACTIONS.forEach(function (x) { if (x.lane === lane && x.group === (input === 'pad' ? 'full' : 'simple')) a = x; });
       if (!a) return null;
       var c = cfg.map[a.id];
@@ -160,6 +160,7 @@
     // rows: layout toggle, one row per action (grouped), Reset, Close
     function rows() {
       var r = [{ t: 'layout' }], last = null;
+      if (win.KaraokeTouch) r.push({ t: 'head', g: 'touch' }, { t: 'tshow' }, { t: 'tsize' });
       ACTIONS.forEach(function (a) { if (a.group !== last) { r.push({ t: 'head', g: a.group }); last = a.group; } r.push({ t: 'act', a: a }); });
       r.push({ t: 'reset' }, { t: 'close' });
       return r;
@@ -177,17 +178,19 @@
     function close() { if (!P) return; P.el.parentNode && P.el.parentNode.removeChild(P.el); P = null; paintButton(); }
     function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
     function render() {
-      var h = '<div class="kp-card"><div class="kp-title">⌨ Keyboard controls</div><div class="kp-list">';
+      var h = '<div class="kp-card"><div class="kp-title">⌨ Controls</div><div class="kp-list">';
       P.rows.forEach(function (r, i) {
         var f = i === P.i ? ' focused' : '';
-        if (r.t === 'head') h += '<div class="kp-head">' + esc(GROUP_NAME[r.g]) + '</div>';
+        if (r.t === 'head') h += '<div class="kp-head">' + esc(GROUP_NAME[r.g] || 'Touch screen') + '</div>';
+        else if (r.t === 'tshow' || r.t === 'tsize') { var T = win.KaraokeTouch, tc = T.config(), opts = r.t === 'tshow' ? ['auto', 'on', 'off'] : ['s', 'm', 'l'], nm = r.t === 'tshow' ? T.SHOW_NAME : T.SIZE_NAME, cur = r.t === 'tshow' ? tc.show : tc.size;
+          h += '<div class="kp-row' + f + '" data-i="' + i + '"><span>' + (r.t === 'tshow' ? 'On-screen gamepad' : 'Button size') + '</span><span class="kp-seg">' + opts.map(function (o) { return '<i class="' + (o === cur ? 'on' : '') + '">' + nm[o] + '</i>'; }).join('') + '</span></div>'; }
         else if (r.t === 'layout') h += '<div class="kp-row kp-layout' + f + '" data-i="' + i + '"><span>Beat mode layout</span><span class="kp-seg"><i class="' + (cfg.layout === 'simple' ? 'on' : '') + '">Simple · 4 lanes</i><i class="' + (cfg.layout === 'full' ? 'on' : '') + '">Full · 10 lanes</i></span></div>';
         else if (r.t === 'act') h += '<div class="kp-row' + f + (P.cap === i ? ' cap' : '') + '" data-i="' + i + '"><span>' + esc(r.a.name) + '</span><span class="kp-key">' + (P.cap === i ? 'press a key…' : esc(keyName(cfg.map[r.a.id]))) + '</span></div>';
         else if (r.t === 'reset') h += '<div class="kp-row kp-btn' + f + '" data-i="' + i + '"><span>Reset all to defaults</span></div>';
         else h += '<div class="kp-row kp-btn' + f + '" data-i="' + i + '"><span>Close</span></div>';
       });
       h += '</div><div class="kp-msg">' + esc(P.msg) + '</div><div class="kp-hint">' + (P.cap != null ? 'Press the new key · Esc cancels' :
-        '↑↓ choose · Enter change · Esc close. Enter, Esc and Backspace are fixed; arrows always move in menus. A connected controller always uses the full layout.') + '</div></div>';
+        '↑↓ choose · Enter change · Esc close. Enter, Esc and Backspace are fixed; arrows always move in menus. A connected controller always uses the full layout. Gamepad Auto = shown on touch screens.') + '</div></div>';
       P.el.innerHTML = h;
       var fe = P.el.querySelector('.kp-row.focused'), list = P.el.querySelector('.kp-list');
       if (fe && list) { var top = fe.offsetTop - list.offsetTop; if (top < list.scrollTop + 40) list.scrollTop = Math.max(0, top - 40); else if (top + fe.offsetHeight > list.scrollTop + list.clientHeight - 40) list.scrollTop = top + fe.offsetHeight - list.clientHeight + 40; }
@@ -196,6 +199,8 @@
     function activate() {
       var r = P.rows[P.i];
       if (r.t === 'layout') { cfg.layout = cfg.layout === 'full' ? 'simple' : 'full'; save(); P.msg = 'Beat mode: ' + (cfg.layout === 'full' ? 'full 10-lane layout' : 'simple 4-lane layout'); render(); }
+      else if (r.t === 'tshow') { var st = win.KaraokeTouch.cycleShow(); P.msg = 'On-screen gamepad: ' + win.KaraokeTouch.SHOW_NAME[st.show]; render(); }
+      else if (r.t === 'tsize') { var sz = win.KaraokeTouch.cycleSize(); P.msg = 'Button size: ' + win.KaraokeTouch.SIZE_NAME[sz.size]; render(); }
       else if (r.t === 'act') { P.cap = P.i; P.msg = ''; render(); }
       else if (r.t === 'reset') { var lay = cfg.layout; cfg = defaults(); cfg.layout = lay; save(); P.msg = 'All keys reset to defaults'; render(); }
       else close();
@@ -211,7 +216,7 @@
         render(); return;
       }
       if (k === 38) move(-1); else if (k === 40) move(1);
-      else if ((k === 37 || k === 39) && P.rows[P.i].t === 'layout') activate();
+      else if ((k === 37 || k === 39) && /^(layout|tshow|tsize)$/.test(P.rows[P.i].t)) activate();
       else if (k === 13) activate();
       else if (back) close();
     }
