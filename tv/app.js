@@ -1062,13 +1062,13 @@
     if (beat) { beat.destroy(); beat = null; }
     if (kit) kit.padOff();
     if (kind === 'beat' || kind === 'jam') { G.multi = false; G.mode = 'party'; G.slots = [G.slots[0]]; G.owner = null; buildScoreboard(); }
-    var input = padList().length ? 'pad' : 'remote';
+    var input = padList().length || (window.KaraokeKeys && KaraokeKeys.full()) ? 'pad' : 'remote';   // keyboard: full 10-lane layout if chosen in Controls (tv/keys.js)
     if (kind !== 'sing') {
       if (REC.preview) { song.__draft = REC.draft; song.__range = [REC.preview.a - 0.01, REC.preview.b + 0.01]; }
       beat = new KaraokeBeat($('beatTrack'), song, { diff: REC.preview ? 'hard' : playDiff(), input: input, jam: kind === 'jam', rec: kind === 'rec' ? { notes: REC.active.notes, ghost: REC.active.ghost } : null, width: kind === 'duet' ? 600 : 1000, height: kind === 'duet' ? 750 : 760, offsetMs: beatOffsetMs(), onJudge: onBeatJudge });
     }
     delete song.__draft; delete song.__range;
-    G.beatName = input === 'pad' ? '\ud83c\udfae ' + (padName() || 'Controller') : '\ud83d\udcfa Remote';
+    G.beatName = input === 'pad' && padList().length ? '\ud83c\udfae ' + (padName() || 'Controller') : window.tizen ? '\ud83d\udcfa Remote' : '\u2328 Keyboard';
     ['beatonly', 'duet', 'jam', 'beatboth'].forEach(function (c) { $('game').classList.remove(c); });
     if (kind === 'beat' || kind === 'rec') $('game').classList.add('beatonly'); else if (kind === 'jam') $('game').classList.add('beatonly', 'jam'); else if (kind === 'duet') $('game').classList.add('duet');
     $('jamHelp').innerHTML = kind === 'jam' ? jamHelp(input) : kind === 'rec' ? recHelp(input) : REC.preview ? '<b>Preview</b> \u2014 your map, ' + fmt(REC.preview.a) + '\u2013' + fmt(REC.preview.b) + '. Options = stop' : '';
@@ -1944,6 +1944,7 @@
   function onKey(e) {
     var k = e.keyCode; WARM.lastKey = performance.now(); PV.armed = true; if (audio.touch) audio.touch();
     if (k === 13 && !e.repeat) pressFx();
+    if (window.KaraokeKeys && KaraokeKeys.key(e)) return;   // keyboard Controls panel (tv/keys.js); keyboard keys themselves are handled there before reaching onKey
     if (window.KTVQueue && KTVQueue.key(e)) return;   // v13.12: phone song queue (YELLOW / Q opens it; any key cancels the up-next countdown)
     if (BUSY.on && (screen === 'game' || screen === 'home')) {   // loading: ignore everything but Back (cancel) / OK on the retry prompt
       if (e.preventDefault) e.preventDefault();
@@ -2082,6 +2083,16 @@
       selectSong(i); armedNoPhone = false; startGame();
       return screen === 'game' || BUSY.on;
     }
+  };
+  // Keyboard bridge for tv/keys.js: existing handlers only, nothing new behind them.
+  window.KaraokeTVInput = {
+    screen: function () { return screen; },
+    playing: function () { return screen === 'game' && !finished && !paused && !!beat; },   // a beat highway is taking hits right now
+    full: function () { return !!beat && beat.input === 'pad'; },                            // the 10-lane layout is on screen
+    typing: function () { return window.KaraokeTVHost.typing(); }, busy: function () { return window.KaraokeTVHost.busy(); },
+    press: function (lane) { return beatPress(lane, 'key', 0); }, release: function (lane) { beatRelease(lane, 'key', 0); },
+    button: function (i) { padButton(i, { index: -1, mapping: 'keyboard', timestamp: performance.now() }, performance.now()); },   // same action as that controller button
+    key: function (k) { onKey(fakeKey(k, 'key', 0)); }
   };
   window.KaraokeTVDebug = { quit: function () { goHome(); }, finish: function () { finish(); },
     // TEST-ONLY layout preview for headless screenshots: renders caller-supplied rows (labelled test data). Never called by the app itself.

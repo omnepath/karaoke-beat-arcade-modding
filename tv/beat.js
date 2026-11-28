@@ -207,8 +207,10 @@
   function orb(g, cx, cy, r, col, shoulder) {
     g.beginPath(); if (shoulder) roundRect(g, cx - r * 1.05, cy - r * 0.62, r * 2.1, r * 1.24, r * 0.5); else g.arc(cx, cy, r, 0, Math.PI * 2);
   }
-  function gemSprite(lane, gs, trail) {
-    var key = 'g' + lane + ':' + gs + ':' + trail; if (spriteCache[key]) return spriteCache[key];
+  function symFont(sym) { var n = String(sym).length; return n <= 1 ? 1 : n === 2 ? 0.8 : 0.55; }   // keyboard labels can be longer than one glyph ('Space', 'PgUp')
+  function gemSprite(lane, gs, trail, sym) {
+    sym = sym || LANES[lane].sym;
+    var key = 'g' + lane + ':' + gs + ':' + trail + ':' + sym; if (spriteCache[key]) return spriteCache[key];
     var L = LANES[lane], pad = 22, w = gs + pad * 2, h = gs + trail + pad * 2, c = cv(w, h), g = c.getContext('2d');
     var cx = w / 2, cy = trail + pad + gs / 2, r = gs / 2, shoulder = lane >= 8;
     var tg = g.createLinearGradient(0, pad, 0, cy); tg.addColorStop(0, 'rgba(0,0,0,0)'); tg.addColorStop(1, L.col + '66');
@@ -224,12 +226,13 @@
     g.beginPath(); g.ellipse ? g.ellipse(cx - r * 0.1, cy - r * 0.5, r * 0.6, r * 0.24, -0.15, 0, Math.PI * 2) : g.arc(cx, cy - r * 0.45, r * 0.3, 0, Math.PI * 2);
     var gl = g.createLinearGradient(0, cy - r * 0.75, 0, cy - r * 0.25); gl.addColorStop(0, 'rgba(255,255,255,.75)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = gl; g.fill();                                                                     // gloss
-    g.fillStyle = '#fff'; g.font = '900 ' + Math.round(gs * (shoulder ? 0.42 : 0.5)) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.shadowColor = shade(L.col, 0.3); g.shadowBlur = 6; g.fillText(L.sym, cx, cy + 1); g.shadowBlur = 0;
+    g.fillStyle = '#fff'; g.font = '900 ' + Math.round(gs * (shoulder ? 0.42 : 0.5) * symFont(sym)) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.shadowColor = shade(L.col, 0.3); g.shadowBlur = 6; g.fillText(sym, cx, cy + 1); g.shadowBlur = 0;
     return (spriteCache[key] = { c: c, w: w, h: h, ox: cx, oy: cy });
   }
-  function ringSprite(lane, gs) {
-    var key = 'r' + lane + ':' + gs; if (spriteCache[key]) return spriteCache[key];
+  function ringSprite(lane, gs, sym) {
+    sym = sym || LANES[lane].sym;
+    var key = 'r' + lane + ':' + gs + ':' + sym; if (spriteCache[key]) return spriteCache[key];
     var L = LANES[lane], pad = 22, w = gs + pad * 2, c = cv(w, w), g = c.getContext('2d'), cx = w / 2, r = gs / 2, sh = lane >= 8;
     var halo = g.createRadialGradient(cx, cx, r * 0.6, cx, cx, r + pad); halo.addColorStop(0, L.col + '55'); halo.addColorStop(0.55, L.col + '22'); halo.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = halo; g.fillRect(0, 0, w, w);
@@ -237,7 +240,7 @@
     g.fillStyle = inner; g.fill();
     g.shadowColor = L.col; g.shadowBlur = 14; g.lineWidth = 5; g.strokeStyle = L.col; g.stroke(); g.shadowBlur = 0;
     g.lineWidth = 1.5; g.strokeStyle = 'rgba(255,255,255,.7)'; orb(g, cx, cx, r - 2, L.col, sh); g.stroke();
-    g.fillStyle = L.col; g.font = '900 ' + Math.round(gs * 0.42) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = L.col; g.shadowBlur = 8; g.fillText(L.sym, cx, cx + 1); g.shadowBlur = 0;
+    g.fillStyle = L.col; g.font = '900 ' + Math.round(gs * 0.42 * symFont(sym)) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = L.col; g.shadowBlur = 8; g.fillText(sym, cx, cx + 1); g.shadowBlur = 0;
     return (spriteCache[key] = { c: c, w: w });
   }
   function glowSprite(size, col) {
@@ -253,9 +256,9 @@
     g.lineWidth = 2; g.strokeStyle = '#fff'; g.beginPath(); g.arc(r, r, r - 10, 0, Math.PI * 2); g.stroke();
     return (spriteCache[key] = c);
   }
-  function ringHotSprite(lane, gs) {   // target ring brightened once (replaces per-frame 'lighter' compositing)
-    var key = 'rh' + lane + ':' + gs; if (spriteCache[key]) return spriteCache[key];
-    var base = ringSprite(lane, gs), c = cv(base.w, base.w), g = c.getContext('2d');
+  function ringHotSprite(lane, gs, sym) {   // target ring brightened once (replaces per-frame 'lighter' compositing)
+    var key = 'rh' + lane + ':' + gs + ':' + (sym || ''); if (spriteCache[key]) return spriteCache[key];
+    var base = ringSprite(lane, gs, sym), c = cv(base.w, base.w), g = c.getContext('2d');
     g.drawImage(base.c, 0, 0); g.globalCompositeOperation = 'lighter'; g.drawImage(base.c, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = 0.35; g.fillStyle = '#fff'; g.fillRect(0, 0, base.w, base.w);
     return (spriteCache[key] = { c: c, w: base.w });
   }
@@ -361,7 +364,7 @@
     var hb = g.createLinearGradient(0, 0, W, 0); hb.addColorStop(0, 'rgba(63,242,255,0)'); hb.addColorStop(0.2, 'rgba(63,242,255,.55)'); hb.addColorStop(0.5, 'rgba(255,255,255,.75)'); hb.addColorStop(0.8, 'rgba(255,79,168,.55)'); hb.addColorStop(1, 'rgba(255,79,168,0)');
     g.fillStyle = hb; g.fillRect(0, self.hitY - 2, W, 4); g.globalAlpha = 0.25; g.fillRect(0, self.hitY - 10, W, 20); g.globalAlpha = 1;
     g.fillStyle = 'rgba(255,255,255,.55)'; g.font = '700 ' + Math.max(13, Math.round(cw * 0.2)) + 'px sans-serif'; g.textAlign = 'center';
-    var narrow = cw < 75; cols.forEach(function (lane) { var L = LANES[lane]; g.fillStyle = L.col; g.fillText(self.input === 'remote' ? L.arrow + ' ' + L.name : narrow ? L.short : L.name, self.colX[lane], H - 34); });
+    var narrow = cw < 75; cols.forEach(function (lane) { var L = LANES[lane]; g.fillStyle = L.col; var kl = root.KaraokeKeys && root.KaraokeKeys.label(lane, self.input); g.fillText(kl ? kl + ' ' + (narrow ? L.short : L.name) : self.input === 'remote' ? L.arrow + ' ' + L.name : narrow ? L.short : L.name, self.colX[lane], H - 34); });
     if (this.input === 'pad') { g.fillStyle = 'rgba(255,255,255,.35)'; g.font = '700 16px sans-serif'; g.fillText(narrow ? 'BASS + PAD' : 'LEFT HAND \u00b7 bass + pad', (self.colX[8] + self.colX[7]) / 2, H - 10); g.fillText(narrow ? 'DRUMS' : 'RIGHT HAND \u00b7 drums', (self.colX[2] + self.colX[9]) / 2, H - 10); }
     var bgEl = div('bt-bg', el); bgEl.style.backgroundImage = 'url(' + bg.toDataURL() + ')';
     this.flip = false;
@@ -376,10 +379,11 @@
     this.tgt = {}; this.fx = {}; this.sprite = {};
     cols.forEach(function (lane) {
       var fsz = Math.round(self.gs * 2.4), bsz = Math.round(self.gs * 1.6);
-      self.tgt[lane] = ringSprite(lane, self.gs);
+      var sym = root.KaraokeKeys && root.KaraokeKeys.label(lane, self.input);   // keyboard: the bound key on gems + targets (null = controller / remote symbols)
+      self.tgt[lane] = ringSprite(lane, self.gs, sym);
       var bf = []; for (var bi = 0; bi < 6; bi++) bf.push(burstSprite(Math.round(bsz * (0.6 + bi * 0.3)), LANES[lane].col));   // expanding ring: 6 pre-rendered sizes
-      self.fx[lane] = { glow: glowSprite(fsz, LANES[lane].col), bursts: bf, ringHot: ringHotSprite(lane, self.gs), dot: dotSprite(LANES[lane].col), fsz: fsz, bsz: bsz, t: -9, r: '', miss: -9 };
-      self.sprite[lane] = gemSprite(lane, self.gs, Math.round(self.gs * 0.9));
+      self.fx[lane] = { glow: glowSprite(fsz, LANES[lane].col), bursts: bf, ringHot: ringHotSprite(lane, self.gs, sym), dot: dotSprite(LANES[lane].col), fsz: fsz, bsz: bsz, t: -9, r: '', miss: -9 };
+      self.sprite[lane] = gemSprite(lane, self.gs, Math.round(self.gs * 0.9), sym);
     });
     this.dotGold = dotSprite('#fff6c0');
     this.vig = { pink: vignetteSprite(W, H, 'rgba(255,63,164,.85)', 70), gold: vignetteSprite(W, H, 'rgba(255,215,94,.9)', 84), big: vignetteSprite(W, H, 'rgba(255,246,192,1)', 150) };
